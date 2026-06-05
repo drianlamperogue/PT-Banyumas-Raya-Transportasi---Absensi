@@ -1,0 +1,36 @@
+# =============================================
+# .gitignore — Sistem Absensi
+# =============================================
+
+# File konfigurasi database (berisi kredensial sensitif)
+# Ganti dengan config.example.php saat deploy
+config/database.php
+
+# Folder upload foto absensi (data lokal, bisa besar)
+uploads/
+
+# Folder debug & tes (tidak perlu di production)
+.qwen/
+TEST/
+debug-login.html
+debug_koridor.php
+check_db_data.php
+check_db_quick.php
+diagnostic-location.html
+preview_stats.html
+
+# Script utility sementara
+move_md.bat
+move_md.sh
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# PHP cache
+*.cache

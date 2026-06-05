@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Portal Absensi - PT Transportasi Banyumas Raya</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="utils/notification.css?v=2" />
+  <script src="services/koridor.service.js"></script>
+  <script src="services/kendaraan.service.js"></script>
+  <style>
+    .form-operasional {
+      background: #fafafa;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .form-operasional label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-dark);
+    }
+
+    .form-operasional select,
+    .form-operasional input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .readonly-input {
+      background-color: #e9ecef;
+      color: #555;
+      cursor: not-allowed;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" style="max-width: 500px; margin-top: 40px">
+    <div class="header">
+      <div>
+        <h3 id="namaKaryawan" style="font-size: 22px">-</h3>
+        <small id="idKaryawan" style="font-size: 14px; opacity: 0.9">-</small>
+      </div>
+      <button onclick="logout()" class="btn btn-danger" style="padding: 8px 15px; font-size: 13px">
+        Keluar
+      </button>
+    </div>
+
+    <div class="jam-digital" id="jamDashboard">00:00:00 WIB</div>
+
+    <div id="statusCard" class="status belum">
+      <h4 id="statusText" style="margin-bottom: 5px">Memuat sistem...</h4>
+      <p id="waktuText" style="color: var(--text-muted); font-size: 14px"></p>
+    </div>
+
+    <div class="card">
+      <h4 style="
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--text-dark);
+          ">
+        Verifikasi Lokasi & Identitas
+      </h4>
+
+      <div class="lokasi-info" id="lokasiInfo">Mencari sinyal GPS...</div>
+
+      <!-- Debug Panel (visible in development) -->
+      <div id="locationDebugPanel" style="display: none; background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 6px; font-size: 12px; font-family: monospace;">
+        <strong style="color: #1976D2;">🔍 Location Debug Info</strong>
+        <div id="debugContent"></div>
+      </div>
+
+      <div id="formOperasional" class="form-operasional hidden">
+        <label>1. Shift Tugas</label>
+        <select id="inputShift" onchange="toggleKeterangan()">
+          <option value="">-- Pilih Shift --</option>
+          <option value="Pagi">Pagi</option>
+          <option value="Siang">Siang</option>
+          <option value="Standby">Standby</option>
+        </select>
+
+        <label>2. Pilih Koridor</label>
+        <select id="inputKoridor" onchange="handleKoridorChange()">
+          <option value="">-- Pilih Koridor --</option>
+        </select>
+
+        <label>3. Pilih Nomor Bis</label>
+        <select id="inputNoBis">
+          <option value="">-- Pilih Nomor Bis --</option>
+        </select>
+
+        <div id="areaKeterangan" class="hidden">
+          <label>4. Keterangan Lembur (Opsional)</label>
+          <input type="text" id="inputKeterangan" placeholder="Contoh: Menggantikan Budi" />
+        </div>
+
+        <label>5. Nama </label>
+        <input type="text" id="inputNamaDriver" class="readonly-input" readonly />
+      </div>
+
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+
+      <div class="camera-actions">
+        <button id="btnAbsen" class="camera-actions__button camera-actions__button--primary" onclick="mulaiAbsen()">
+          Mempersiapkan Kamera...
+        </button>
+
+        <button id="btnCapture" class="camera-actions__button camera-actions__button--capture hidden"
+          onclick="captureFoto()">
+          📸 Ambil Foto & Kirim
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kendaraan Modal -->
+  <div id="kendaraanModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="kendaraanTitle">
+    <div class="modal-content modal-kendaraan" onclick="event.stopPropagation()">
+      <div class="modal-kendaraan__header">
+        <div class="modal-kendaraan__icon" aria-hidden="true">🚗</div>
+        <h3 class="modal-kendaraan__title" id="kendaraanTitle">Data Kendaraan</h3>
+        <button onclick="KendaraanModal.close()" class="modal-kendaraan__close" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="modal-kendaraan__toolbar">
+        <button onclick="KendaraanModal.refresh()" class="btn btn-refresh" title="Refresh Data">
+          🔄 Refresh
+        </button>
+      </div>
+
+      <div class="modal-kendaraan__filters">
+        <div class="filter-group">
+          <input 
+            type="text" 
+            id="kendaraanSearch" 
+            class="filter-input" 
+            placeholder="Cari berdasarkan nomor polisi, nama, atau jenis..."
+            oninput="KendaraanModal.applyFilters()"
+          />
+        </div>
+        <div class="filter-group">
+          <select id="filterStatus" class="filter-select" onchange="KendaraanModal.applyFilters()">
+            <option value="">Semua Status</option>
+            <option value="1">Aktif</option>
+            <option value="0">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-kendaraan__body">
+        <div id="kendaraanLoading" class="loading-indicator">
+          <span>⏳ Memuat data kendaraan...</span>
+        </div>
+        <div id="kendaraanError" class="error-indicator input-hidden">
+          <span>⚠️ Gagal memuat data. Silakan coba lagi.</span>
+        </div>
+        <div id="kendaraanEmpty" class="empty-indicator input-hidden">
+          <span>📭 Belum ada data kendaraan.</span>
+        </div>
+        <table id="tabelKendaraan" class="tabel-kendaraan input-hidden">
+          <thead>
+            <tr>
+              <th>No. Polisi</th>
+              <th>Nama Kendaraan</th>
+              <th>Jenis</th>
+              <th>Merk</th>
+              <th>Tahun</th>
+              <th>Warna</th>
+              <th>Kapasitas</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="bodyTabelKendaraan">
+            <!-- Data will be rendered here -->
+          </tbody>
+        </table>
+        <div id="kendaraanPagination" class="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="utils/notification.js?v=2"></script>
+  <script>
+    let user = JSON.parse(localStorage.getItem("user"));
+    let stream = null;
+    let lokasiValid = null;
+    let statusAbsensi = "belum_masuk";
+
+    if (!user || user.role !== "karyawan") {
+      window.location.href = "index.html";
+    }
+
+    document.getElementById("namaKaryawan").textContent = user.nama_karyawan;
+    document.getElementById("idKaryawan").textContent = user.id_karyawan;
+    document.getElementById("inputNamaDriver").value = user.nama_karyawan;
+
+    // Configure notification service
+    NotificationService.configure({
+      duration: 5000,
+      maxToasts: 3,
+      position: 'top-right',
+    });
+
+    function updateJam() {
+      const sekarang = new Date();
+      const jam = String(sekarang.getHours()).padStart(2, "0");
+      const menit = String(sekarang.getMinutes()).padStart(2, "0");
+      const detik = String(sekarang.getSeconds()).padStart(2, "0");
+      document.getElementById("jamDashboard").textContent =
+        `${jam}:${menit}:${detik} WIB`;
+    }
+    setInterval(updateJam, 1000);
+    updateJam();
+
+    /**
+     * Escape HTML to prevent XSS
+     * @param {string} text - Text to escape
+     * @returns {string} Escaped text
+     */
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // FUNGSI YANG DIPERBARUI: Hanya muncul untuk Lembur
+    function toggleKeterangan() {
+      const valShift = document.getElementById("inputShift").value;
+      const areaKet = document.getElementById("areaKeterangan");
+
+      // Munculkan hanya jika milih Lembur
+      if (valShift === "Lembur") {
+        areaKet.classList.remove("hidden");
+      } else {
+        areaKet.classList.add("hidden");
+        document.getElementById("inputKeterangan").value = ""; // Bersihkan isinya jika disembunyikan
+      }
+    }
+
+    async function init() {
+      await Promise.all([
+        cekStatus(),
+        getLokasi(),
+        loadKoridors(),
+      ]);
+    }
+
+    async function loadKoridors() {
+      try {
+        await KoridorService.populateSelect('inputKoridor', {
+          placeholder: '-- Pilih Koridor --',
+          emptyValue: '',
+        });
+      } catch (error) {
+        console.error('Failed to load koridors:', error);
+        // Error already handled by KoridorService
+      }
+    }
+
+    /**
+     * KoridorKendaraanFilter Module
+     * Handles filtering and loading kendaraan data based on koridor selection
+     * 
+     * Clean Code Principles:
+     * - Single Responsibility: Manages only koridor-kendaraan relationship
+     * - DRY: Reusable logic for filtering operations
+     * - Separation of Concerns: API calls separate from UI updates
+     * - Descriptive Naming: Clear function and variable names
+     * 
+     * Scalability:
+     * - Easy to extend with new filter criteria
+     * - Supports multiple filter strategies (by ID, by code)
+     * - Handles fallback scenarios
+     * - UI rendering separate from data logic
+     */
+    const KoridorKendaraanFilter = (function() {
+      'use strict';
+
+      const CONFIG = {
+        DEFAULT_STATUS: 1, // Only get active vehicles
+        UI_SELECTOR_KENDARAAN: 'inputNoBis',
+        EMPTY_MESSAGE: '-- Tidak Ada Bus Tersedia --',
+        PLACEHOLDER: '-- Pilih Nomor Bis --',
+      };
+
+      /**
+       * Get koridor metadata from select element
+       * @param {HTMLSelectElement} selectElement - The koridor select element
+       * @returns {Object} Koridor metadata (id, code, name)
+       */
+      function getKoridorMetadata(selectElement) {
+        const selectedIndex = selectElement.selectedIndex;
+        const selectedOption = selectElement.options[selectedIndex];
+
+        return {
+          id: selectElement.value || null,
+          code: selectedOption?.dataset.kodeKoridor || null,
+          name: selectedOption?.dataset.namaKoridor || null,
+        };
+      }
+
+      /**
+       * Fetch kendaraan filtered by koridor
+       * Tries multiple filter strategies for robustness
+       * @param {Object} koridor - Koridor metadata
+       * @returns {Promise<Array>} Filtered kendaraan list
+       */
+      async function fetchKendaraanByKoridor(koridor) {
+        if (!koridor.id && !koridor.code) {
+          throw new Error('Koridor ID atau code harus tersedia');
+        }
+
+        let kendaraanList = [];
+
+        try {
+          // Strategy 1: Filter by kor_kendaraan code (primary method - matches database column)
+          if (koridor.code) {
+            console.log(`[DEBUG] Fetching kendaraan with kor_kendaraan=${koridor.code}`);
+            kendaraanList = await KendaraanService.getAllKendaraan({
+              kor_kendaraan: koridor.code,
+              status_aktif: CONFIG.DEFAULT_STATUS,
+            });
+
+            if (kendaraanList.length > 0) {
+              console.log(`[DEBUG] Found ${kendaraanList.length} kendaraan using kor_kendaraan filter`);
+              return kendaraanList; // Success
+            }
+          }
+        } catch (error) {
+          console.warn('Filter by kor_kendaraan failed:', error);
+        }
+
+        try {
+          // Strategy 2: Filter by id_koridor if available (fallback)
+          if (koridor.id) {
+            console.log(`[DEBUG] Fetching kendaraan with id_koridor=${koridor.id}`);
+            kendaraanList = await KendaraanService.getAllKendaraan({
+              koridor_id: koridor.id,
+              status_aktif: CONFIG.DEFAULT_STATUS,
+            });
+
+            if (kendaraanList.length > 0) {
+              console.log(`[DEBUG] Found ${kendaraanList.length} kendaraan using id_koridor filter`);
+              return kendaraanList; // Success
+            }
+          }
+        } catch (error) {
+          console.warn('Filter by koridor_id failed:', error);
+        }
+
+        // No data found with either strategy
+        console.warn('[DEBUG] No kendaraan found with any filter strategy');
+        return [];
+      }
+
+      /**
+       * Build option HTML for kendaraan
+       * Supports both old (lambung, kor_kendaraan) and new (nomor_polisi, nama_kendaraan) schemas
+       * @param {Object} kendaraan - Kendaraan data object
+       * @returns {string} HTML option string
+       */
+      function normalizeLambung(lambung = '') {
+        if (!lambung || typeof lambung !== 'string') return '';
+        const openParenIndex = lambung.indexOf('(');
+        return openParenIndex > -1 ? lambung.slice(0, openParenIndex).trim() : lambung.trim();
+      }
+
+      function buildKendaraanOption(kendaraan) {
+        const cleanLambung = normalizeLambung(kendaraan.lambung || '');
+        const value = kendaraan.nomor_polisi || cleanLambung || '';
+        const displayText = KendaraanService.formatKendaraanText(kendaraan) || 
+                          buildFallbackDisplay(kendaraan);
+        
+        // Add dataset attributes untuk easy data extraction
+        return (
+          `<option value="${escapeHtml(value)}" ` +
+          `data-lambung="${escapeHtml(kendaraan.lambung || '')}" ` +
+          `data-nomor-polisi="${escapeHtml(kendaraan.nomor_polisi || '')}" ` +
+          `data-id-kendaraan="${escapeHtml(kendaraan.id_kendaraan || '')}">` +
+          `${escapeHtml(displayText)}` +
+          `</option>`
+        );
+      }
+
+      /**
+       * Build display text when main formatter unavailable
+       * @param {Object} kendaraan - Kendaraan data
+       * @returns {string} Display text
+       */
+      function buildFallbackDisplay(kendaraan) {
+        const lambung = normalizeLambung(kendaraan.lambung || '');
+        return lambung || 'Nomor Bis';
+      }
+
+      /**
+       * Render kendaraan dropdown
+       * @param {Array} kendaraanList - Kendaraan data to render
+       */
+      function renderKendaraanDropdown(kendaraanList) {
+        const selectElement = document.getElementById(CONFIG.UI_SELECTOR_KENDARAAN);
+
+        if (!selectElement) {
+          console.error(`Element #${CONFIG.UI_SELECTOR_KENDARAAN} not found`);
+          return;
+        }
+
+        // Handle empty list
+        if (!kendaraanList || kendaraanList.length === 0) {
+          console.warn('[DEBUG] No kendaraan to render');
+          selectElement.innerHTML = `<option value="">${CONFIG.EMPTY_MESSAGE}</option>`;
+          selectElement.disabled = true;
+          return;
+        }
+
+        // Build options
+        const optionsHtml = kendaraanList
+          .map(kendaraan => buildKendaraanOption(kendaraan))
+          .join('');
+
+        // Render
+        console.log(`[DEBUG] Rendering ${kendaraanList.length} kendaraan options`);
+        selectElement.innerHTML = `<option value="">${CONFIG.PLACEHOLDER}</option>${optionsHtml}`;
+        selectElement.disabled = false;
+      }
+
+      /**
+       * Handle UI error state
+       * @param {string} errorMessage - Error message to display
+       */
+      function handleError(errorMessage) {
+        const selectElement = document.getElementById(CONFIG.UI_SELECTOR_KENDARAAN);
+        
+        if (selectElement) {
+          selectElement.innerHTML = `<option value="">${CONFIG.EMPTY_MESSAGE}</option>`;
+          selectElement.disabled = true;
+        }
+
+        console.error('[DEBUG] Error:', errorMessage);
+
+        if (typeof NotificationService !== 'undefined') {
+          NotificationService.error(
+            'Gagal Memuat Data Bus',
+            errorMessage,
+            { duration: 5000 }
+          );
+        }
+      }
+
+      // Public API
+      return {
+        /**
+         * Main entry point: Load and render kendaraan by koridor
+         * @returns {Promise<void>}
+         */
+        async loadByKoridor() {
+          try {
+            const selectElement = document.getElementById('inputKoridor');
+            const koridor = getKoridorMetadata(selectElement);
+
+            console.log('[DEBUG] loadByKoridor called with:', koridor);
+
+            // Reset dropdown
+            document.getElementById(CONFIG.UI_SELECTOR_KENDARAAN).innerHTML = 
+              `<option value="">${CONFIG.PLACEHOLDER}</option>`;
+
+            // If no koridor selected, disable and return
+            if (!koridor.id) {
+              document.getElementById(CONFIG.UI_SELECTOR_KENDARAAN).disabled = true;
+              console.log('[DEBUG] No koridor selected, disabled selector');
+              return;
+            }
+
+            // Fetch and render
+            const kendaraanList = await fetchKendaraanByKoridor(koridor);
+            renderKendaraanDropdown(kendaraanList);
+          } catch (error) {
+            console.error('KoridorKendaraanFilter Error:', error);
+            handleError(error.message || 'Gagal memuat data bus. Silakan coba lagi.');
+          }
+        },
+      };
+    })();
+
+    /**
+     * Handle koridor selection change
+     * Entry point for UI change event
+     */
+    function handleKoridorChange() {
+      KoridorKendaraanFilter.loadByKoridor();
+    }
+
+    async function cekStatus() {
+      try {
+        const response = await fetch("api/cek_status.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id_karyawan: user.id_karyawan }),
+        });
+        const result = await response.json();
+        statusAbsensi = result.data.status_absensi;
+        updateUI(result.data);
+      } catch (error) {
+        NotificationService.error(
+          "Gagal Menghubungi Server",
+          "Tidak dapat terhubung ke server. Silakan periksa koneksi internet Anda.",
+          { duration: 6000 }
+        );
+      }
+    }
+
+    function updateUI(data) {
+      const statusCard = document.getElementById("statusCard");
+      const statusText = document.getElementById("statusText");
+      const waktuText = document.getElementById("waktuText");
+      const btnAbsen = document.getElementById("btnAbsen");
+      const formOperasional = document.getElementById("formOperasional");
+
+      const inputShift = document.getElementById("inputShift");
+
+      if (data.status_absensi === "belum_masuk") {
+        statusCard.className = "status belum";
+        statusText.textContent = "Anda Belum Absen Masuk";
+        waktuText.textContent = "Silakan isi kelengkapan data operasional.";
+
+        inputShift.classList.remove("readonly-input");
+        inputShift.style.pointerEvents = "auto";
+
+        formOperasional.classList.remove("hidden");
+
+        // Reset button classes
+        btnAbsen.className = "camera-actions__button camera-actions__button--primary";
+        btnAbsen.textContent = "Mulai Absen Masuk";
+        btnAbsen.onclick = () => mulaiAbsen("masuk");
+      } else if (data.status_absensi === "sudah_masuk") {
+        statusCard.className = "status masuk";
+        statusText.textContent = "Shift Sedang Berjalan";
+        waktuText.textContent = "Tercatat masuk pada: " + data.waktu_masuk;
+
+        formOperasional.classList.add("hidden");
+
+        // Change button to exit style
+        btnAbsen.className = "camera-actions__button camera-actions__button--exit";
+        btnAbsen.textContent = "Akhiri Shift (Absen Keluar)";
+        btnAbsen.onclick = () => mulaiAbsen("keluar");
+      } else {
+        statusCard.className = "status masuk";
+        statusCard.style.borderTopColor = "#4CAF50";
+        statusText.textContent = "Shift Sebelumnya Selesai";
+        waktuText.textContent = `Masuk: ${data.waktu_masuk} | Keluar: ${data.waktu_keluar}`;
+
+        // Kosongkan ulang form
+        document.getElementById("inputShift").value = "";
+        document.getElementById("inputKoridor").value = "";
+        document.getElementById("inputNoBis").value = "";
+        document.getElementById("inputKeterangan").value = "";
+
+        // Sembunyikan form keterangan agar kembali seperti semula
+        document.getElementById("areaKeterangan").classList.add("hidden");
+
+        // Buka kunci form
+        inputShift.classList.remove("readonly-input");
+        inputShift.style.pointerEvents = "auto";
+
+        formOperasional.classList.remove("hidden");
+
+        // Reset button to new entry style
+        btnAbsen.className = "camera-actions__button camera-actions__button--new-entry";
+        btnAbsen.textContent = "Mulai Absen Masuk";
+        btnAbsen.disabled = false;
+        btnAbsen.onclick = () => mulaiAbsen("masuk");
+      }
+    }
+
+    async function getLokasi() {
+      const lokasiInfoEl = document.getElementById("lokasiInfo");
+      const btnAbsen = document.getElementById("btnAbsen");
+
+      if (!navigator.geolocation) {
+        lokasiInfoEl.textContent = "Perangkat tidak mendukung GPS";
+        disableLocationButton(btnAbsen);
+        return;
+      }
+
+      try {
+        const position = await getCurrentPosition();
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+
+        console.log('📍 [GPS] Position acquired:', { lat, lon, accuracy: position.coords.accuracy });
+
+        const lokasiList = await fetchLokasiData();
+        console.log('📦 [API] Location zones loaded:', lokasiList.length, 'zones');
+
+        const matchedLocation = findLocationInRadius(lat, lon, lokasiList);
+
+        // Store debug info for UI display
+        window.__locationDebug = {
+          userLat: lat,
+          userLon: lon,
+          accuracy: position.coords.accuracy,
+          zonesCount: lokasiList.length,
+          matched: !!matchedLocation,
+          closestLocation: null,
+          distance: 0,
+          needToMove: 0
+        };
+
+        // Get closest location info if no match
+        if (!matchedLocation && lokasiList.length > 0) {
+          let closestLoc = null;
+          let minDist = Infinity;
+          
+          for (const lok of lokasiList) {
+            const dist = hitungJarak(lat, lon, lok.latitude, lok.longitude);
+            if (dist < minDist) {
+              minDist = dist;
+              closestLoc = lok;
+            }
+          }
+
+          if (closestLoc) {
+            window.__locationDebug.closestLocation = closestLoc;
+            window.__locationDebug.distance = minDist;
+            window.__locationDebug.needToMove = minDist - closestLoc.radius_meter;
+          }
+        }
+
+        if (matchedLocation) {
+          console.log('✅ [Validation] Location is VALID');
+          updateLocationUI(lokasiInfoEl, btnAbsen, matchedLocation, true);
+        } else {
+          console.warn('❌ [Validation] Location is INVALID - Outside all zones');
+          updateLocationUI(lokasiInfoEl, btnAbsen, null, false);
+        }
+      } catch (error) {
+        console.error('💥 [Error] Location validation failed:', error);
+        handleLocationError(lokasiInfoEl, btnAbsen, error);
+      }
+    }
+
+    /**
+     * Get current GPS position with high accuracy
+     * @returns {Promise<GeolocationPosition>}
+     */
+    function getCurrentPosition() {
+      return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          reject,
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
+    /**
+     * Fetch location data from API
+     * @returns {Promise<Array>} Location zones list
+     */
+    async function fetchLokasiData() {
+      const response = await fetch("api/get_lokasi.php");
+      const result = await response.json();
+      return result.data || result;
+    }
+
+    /**
+     * Find location zone that contains the current GPS coordinates
+     * @param {number} lat - Current latitude
+     * @param {number} lon - Current longitude
+     * @param {Array} lokasiList - List of location zones
+     * @returns {Object|null} Matched location or null
+     */
+    function findLocationInRadius(lat, lon, lokasiList) {
+      console.group('🔍 [Location Validation] Distance Check');
+      console.log('User Position:', { latitude: lat, longitude: lon });
+      console.log('Available Zones:', lokasiList.length);
+
+      let closestLocation = null;
+      let minDistance = Infinity;
+
+      for (const lok of lokasiList) {
+        const jarak = hitungJarak(lat, lon, lok.latitude, lok.longitude);
+        const inRange = jarak <= lok.radius_meter;
+
+        console.log(`Zone: ${lok.nama_lokasi}`, {
+          zoneLat: lok.latitude,
+          zoneLon: lok.longitude,
+          radius: lok.radius_meter,
+          distance: jarak.toFixed(2) + 'm',
+          inRange: inRange,
+          status: inRange ? '✅ VALID' : '❌ OUT OF RANGE'
+        });
+
+        // Track closest location for better error messages
+        if (jarak < minDistance) {
+          minDistance = jarak;
+          closestLocation = lok;
+        }
+
+        if (inRange) {
+          lokasiValid = { id: lok.id_lokasi, nama: lok.nama_lokasi };
+          console.log('✅ Matched Zone:', lok.nama_lokasi);
+          console.groupEnd();
+          return lok;
+        }
+      }
+
+      // No zone matched - log helpful info
+      if (closestLocation) {
+        const distanceDiff = minDistance - closestLocation.radius_meter;
+        console.warn('⚠️ No zone matched. Closest zone:', {
+          nama: closestLocation.nama_lokasi,
+          distance: minDistance.toFixed(2) + 'm',
+          radius: closestLocation.radius_meter + 'm',
+          needToMove: distanceDiff.toFixed(2) + 'm closer'
+        });
+      } else {
+        console.error('❌ No location zones available');
+      }
+
+      console.groupEnd();
+      return null;
+    }
+
+    /**
+     * Update UI elements based on location validation
+     * @param {HTMLElement} lokasiInfoEl - Location info container
+     * @param {HTMLElement} btnAbsen - Attendance button
+     * @param {Object} lokasiData - Location zone data
+     * @param {boolean} isValid - Whether location is valid
+     */
+    function updateLocationUI(lokasiInfoEl, btnAbsen, lokasiData, isValid) {
+      // Update debug panel
+      updateDebugPanel();
+
+      if (isValid && lokasiData) {
+        let displayText = `<strong style="color: var(--success-green);">📍 Berada di Zona Absensi</strong><br>`;
+        displayText += `<strong>${escapeHtml(lokasiData.nama_lokasi)}</strong>`;
+
+        if (lokasiData.alamat) {
+          displayText += `<br><small style="opacity: 0.9;">${escapeHtml(lokasiData.alamat)}</small>`;
+        }
+
+        lokasiInfoEl.innerHTML = displayText;
+        lokasiInfoEl.style.background = "var(--success-bg)";
+        lokasiInfoEl.style.borderColor = "var(--success-green)";
+        enableLocationButton(btnAbsen);
+      } else {
+        // Build helpful error message with debug info
+        let displayText = '<strong style="color: #D32F2F;">❌ Di Luar Zona Absensi</strong><br>';
+        displayText += 'Silakan mendekat ke area kantor/pool.<br><br>';
+        
+        // Show debug info if available (for development)
+        if (window.__locationDebug && window.__locationDebug.closestLocation) {
+          const debug = window.__locationDebug;
+          displayText += `<small style="opacity: 0.7; color: #666;">`;
+          displayText += `<strong>Debug Info:</strong><br>`;
+          displayText += `Posisi Anda: ${debug.userLat.toFixed(6)}, ${debug.userLon.toFixed(6)}<br>`;
+          displayText += `Zona terdekat: ${debug.closestLocation.nama_lokasi}<br>`;
+          displayText += `Jarak: ${debug.distance.toFixed(0)}m (radius: ${debug.closestLocation.radius_meter}m)<br>`;
+          displayText += `Kurang dekat: ${debug.needToMove.toFixed(0)}m`;
+          displayText += `</small>`;
+        }
+
+        lokasiInfoEl.innerHTML = displayText;
+        lokasiInfoEl.style.background = "var(--light-red)";
+        lokasiInfoEl.style.borderColor = "var(--primary-red)";
+        disableLocationButton(btnAbsen);
+      }
+    }
+
+    /**
+     * Update debug panel with location information
+     */
+     function updateDebugPanel() {
+       const debugPanel = document.getElementById('locationDebugPanel');
+       const debugContent = document.getElementById('debugContent');
+       
+       // Always hide the debug panel for production
+       debugPanel.style.display = 'none';
+       debugContent.innerHTML = '';
+     }
+
+    /**
+     * Enable location button
+     * @param {HTMLElement} btnAbsen - Button to enable
+     */
+    function enableLocationButton(btnAbsen) {
+      btnAbsen.disabled = false;
+      btnAbsen.classList.remove("camera-actions__button--disabled");
+    }
+
+    /**
+     * Disable location button
+     * @param {HTMLElement} btnAbsen - Button to disable
+     */
+    function disableLocationButton(btnAbsen) {
+      btnAbsen.disabled = true;
+      btnAbsen.classList.add("camera-actions__button--disabled");
+    }
+
+    /**
+     * Handle location errors
+     * @param {HTMLElement} lokasiInfoEl - Location info container
+     * @param {HTMLElement} btnAbsen - Attendance button
+     * @param {Error} error - Error object
+     */
+    function handleLocationError(lokasiInfoEl, btnAbsen, error) {
+      console.error("Location error:", error);
+      
+      let errorMessage = "Mohon izinkan akses GPS di browser Anda";
+      if (error.code === 1) {
+        errorMessage = "Akses GPS ditolak. Mohon izinkan akses lokasi.";
+      } else if (error.code === 2) {
+        errorMessage = "Lokasi tidak tersedia. Periksa pengaturan perangkat.";
+      } else if (error.code === 3) {
+        errorMessage = "Timeout mendapatkan lokasi. Coba lagi.";
+      }
+
+      lokasiInfoEl.textContent = errorMessage;
+      disableLocationButton(btnAbsen);
+    }
+
+    function hitungJarak(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const phi1 = (lat1 * Math.PI) / 180;
+      const phi2 = (lat2 * Math.PI) / 180;
+      const deltaPhi = ((lat2 - lat1) * Math.PI) / 180;
+      const deltaLambda = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+        Math.cos(phi1) *
+        Math.cos(phi2) *
+        Math.sin(deltaLambda / 2) *
+        Math.sin(deltaLambda / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    async function mulaiAbsen(tipe) {
+      if (!lokasiValid) {
+        NotificationService.warning(
+          "Lokasi Tidak Valid",
+          "Anda harus berada di area kantor untuk absen. Silakan mendekat ke area kantor/pool.",
+          { duration: 6000 }
+        );
+        return;
+      }
+
+      if (
+        statusAbsensi === "belum_masuk" ||
+        statusAbsensi === "sudah_keluar"
+      ) {
+        const shift = document.getElementById("inputShift").value;
+        const koridor = document.getElementById("inputKoridor").value;
+        const noBis = document.getElementById("inputNoBis").value;
+
+        if (!shift || !koridor || !noBis) {
+          NotificationService.warning(
+            "Data Tidak Lengkap",
+            "Mohon lengkapi Shift, Koridor, dan Nomor Bis terlebih dahulu!",
+            { duration: 5000 }
+          );
+          return;
+        }
+      }
+
+      document.getElementById("video").style.display = "block";
+      document.getElementById("btnAbsen").classList.add("hidden");
+      document.getElementById("formOperasional").classList.add("hidden");
+      document.getElementById("btnCapture").classList.remove("hidden");
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+        });
+        document.getElementById("video").srcObject = stream;
+      } catch (error) {
+        NotificationService.error(
+          "Akses Kamera Ditolak",
+          "Akses kamera ditolak atau kamera tidak ditemukan. Silakan periksa izin kamera Anda.",
+          { duration: 6000 }
+        );
+      }
+    }
+
+    async function captureFoto() {
+      const video = document.getElementById("video");
+      const canvas = document.getElementById("canvas");
+      const context = canvas.getContext("2d");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0);
+
+      stream.getTracks().forEach((track) => track.stop());
+      document.getElementById("video").style.display = "none";
+      document.getElementById("btnCapture").textContent =
+        "⏳ Mengirim Data...";
+      document.getElementById("btnCapture").disabled = true;
+
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/webp", 0.8),
+      );
+      await kirimAbsen(blob);
+    }
+
+    /**
+     * FormDataBuilder - Module untuk extract dan format data dari form
+     * 
+     * Clean Code Principles:
+     * - Single Responsibility: Setiap function fokus pada satu tugas
+     * - DRY: Reusable untuk berbagai form ekstraksi
+     * - Descriptive Naming: Nama function jelas dan konsisten
+     * 
+     * Scalability:
+     * - Mudah menambah field baru
+     * - Centralized data extraction logic
+     * - Type-safe dengan default values
+     * - Konsisten dengan database schema
+     */
+    const FormDataBuilder = (function() {
+      'use strict';
+
+      /**
+       * Extract koridor data dari select element
+       * @returns {Object} Koridor data dengan kode_koridor dan metadata
+       */
+      function getKoridorData() {
+        const selectElement = document.getElementById('inputKoridor');
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        
+        return {
+          kode_koridor: selectedOption?.dataset.kodeKoridor || '',
+          id_koridor: selectElement.value,
+          nama_koridor: selectedOption?.dataset.namaKoridor || '',
+          rute: selectedOption?.dataset.rute || '',
+        };
+      }
+
+      /**
+       * Extract kendaraan data dari select element
+       * @returns {Object} Kendaraan data dengan lambung dan metadata
+       */
+      function getKendaraanData() {
+        const selectElement = document.getElementById('inputNoBis');
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        
+        return {
+          lambung: selectedOption?.dataset.lambung || selectElement.value,
+          nomor_polisi: selectedOption?.dataset.nomorPolisi || selectElement.value,
+          id_kendaraan: selectedOption?.dataset.idKendaraan || '',
+        };
+      }
+
+      /**
+       * Get shift value dari select
+       * @returns {string} Shift value
+       */
+      function getShiftData() {
+        return document.getElementById('inputShift').value || '';
+      }
+
+      /**
+       * Get keterangan dari textarea
+       * @returns {string} Keterangan value
+       */
+      function getKeteranganData() {
+        return document.getElementById('inputKeterangan').value || '';
+      }
+
+      /**
+       * Validate form operasional fields
+       * @returns {Object} {isValid: boolean, errors: Array<string>}
+       */
+      function validateOperasionalForm() {
+        const errors = [];
+        const koridor = getKoridorData();
+        const kendaraan = getKendaraanData();
+        const shift = getShiftData();
+
+        if (!shift) errors.push('Shift harus dipilih');
+        if (!koridor.kode_koridor) errors.push('Koridor harus dipilih');
+        if (!kendaraan.lambung) errors.push('Nomor Bis harus dipilih');
+
+        return {
+          isValid: errors.length === 0,
+          errors: errors,
+        };
+      }
+
+      /**
+       * Build FormData untuk submission
+       * Menggunakan kode_koridor (bukan id) dan lambung (bukan nomor polisi)
+       * 
+       * @param {Blob} fotoBlob - Foto dari camera
+       * @param {Object} user - User data dari localStorage
+       * @param {string} statusAbsensi - Status absensi (belum_masuk/sudah_keluar)
+       * @returns {FormData} Prepared FormData untuk submit
+       */
+      function buildFormData(fotoBlob, user, statusAbsensi) {
+        const formData = new FormData();
+        
+        // User & Foto (wajib untuk masuk & keluar)
+        formData.append('id_karyawan', user.id_karyawan);
+        formData.append('foto', fotoBlob, 'selfie.webp');
+
+        // Form Operasional (hanya untuk ABSEN MASUK)
+        if (statusAbsensi === 'belum_masuk') {
+          const koridor = getKoridorData();
+          const kendaraan = getKendaraanData();
+          const shift = getShiftData();
+          const keterangan = getKeteranganData();
+
+          // Simpan kode_koridor (bukan id_koridor)
+          formData.append('koridor', koridor.kode_koridor);
+          
+          // Simpan lambung (dari kendaraan data)
+          formData.append('no_bis', kendaraan.lambung);
+          
+          // Shift dan keterangan
+          formData.append('shift', shift);
+          formData.append('keterangan', keterangan);
+          
+          // Debug log
+          console.log('[FormDataBuilder] Built form data (masuk):', {
+            koridor: koridor.kode_koridor,
+            no_bis: kendaraan.lambung,
+            shift: shift,
+            keterangan: keterangan,
+          });
+        } else if (statusAbsensi === 'sudah_keluar') {
+          // Untuk keluar, hanya perlu foto & GPS (tidak perlu form operasional)
+          console.log('[FormDataBuilder] Built form data (keluar):', {
+            id_karyawan: user.id_karyawan,
+            foto: 'included',
+          });
+        }
+
+        return formData;
+      }
+
+      // Public API
+      return {
+        getKoridorData,
+        getKendaraanData,
+        getShiftData,
+        getKeteranganData,
+        validateOperasionalForm,
+        buildFormData,
+      };
+    })();
+
+    async function kirimAbsen(fotoBlob) {
+      // Validate form operasional hanya untuk ABSEN MASUK
+      if (statusAbsensi === 'belum_masuk') {
+        const validation = FormDataBuilder.validateOperasionalForm();
+        if (!validation.isValid) {
+          NotificationService.error(
+            'Form Tidak Lengkap',
+            validation.errors.join(', '),
+            { duration: 5000 }
+          );
+          document.getElementById("btnCapture").disabled = false;
+          document.getElementById("btnCapture").textContent = "📷 Ambil Foto";
+          return;
+        }
+      }
+
+      // Build form data dengan values yang benar
+      const formData = FormDataBuilder.buildFormData(fotoBlob, user, statusAbsensi);
+
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        formData.append("latitude", position.coords.latitude);
+        formData.append("longitude", position.coords.longitude);
+
+        // Select correct API endpoint based on status
+        const endpoint =
+          statusAbsensi === "belum_masuk"
+            ? "api/absen_masuk.php"
+            : "api/absen_keluar.php";
+
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            body: formData,
+          });
+          const result = await response.json();
+
+          console.log("Response from server:", result);
+
+          if (result.status === "success") {
+            // Determine attendance type for display
+            const absenType =
+              statusAbsensi === "belum_masuk"
+                ? "Masuk"
+                : "Keluar";
+
+            console.log("Showing success notification...");
+            NotificationService.success(
+              `Absen ${absenType} Berhasil!`,
+              `${result.message}`,
+              { duration: 6000 }
+            );
+
+            // Reload after notification is shown
+            setTimeout(() => {
+              location.reload();
+            }, 3000);
+          } else {
+            console.log("Showing error notification...");
+            NotificationService.error(
+              "Absen Gagal",
+              result.message || "Terjadi kesalahan saat absen",
+              { duration: 7000 }
+            );
+            setTimeout(() => {
+              location.reload();
+            }, 3000);
+          }
+        } catch (error) {
+          console.error("Error during absen:", error);
+          NotificationService.error(
+            "Koneksi Server Gagal",
+            "Gagal terhubung ke server. Silakan periksa koneksi internet Anda.",
+            { duration: 7000 }
+          );
+          setTimeout(() => {
+            location.reload();
+          }, 3000);
+        }
+      });
+    }
+
+    function logout() {
+      localStorage.removeItem("user");
+      window.location.href = "index.html";
+    }
+
+    /**
+     * KendaraanModal - Module for managing kendaraan modal UI
+     * Clean, scalable implementation following best practices
+     */
+    const KendaraanModal = (function() {
+      'use strict';
+
+      // Private state
+      let state = {
+        isOpen: false,
+        currentData: [],
+        filteredData: [],
+        pagination: {
+          page: 1,
+          per_page: 50,
+          total: 0,
+          total_pages: 0,
+        },
+        filters: {
+          search: '',
+          status_aktif: '',
+        },
+      };
+
+      // DOM element cache
+      let elements = {};
+
+      /**
+       * Cache DOM elements
+       */
+      function cacheElements() {
+        elements = {
+          modal: document.getElementById('kendaraanModal'),
+          loading: document.getElementById('kendaraanLoading'),
+          error: document.getElementById('kendaraanError'),
+          empty: document.getElementById('kendaraanEmpty'),
+          table: document.getElementById('tabelKendaraan'),
+          tbody: document.getElementById('bodyTabelKendaraan'),
+          pagination: document.getElementById('kendaraanPagination'),
+          searchInput: document.getElementById('kendaraanSearch'),
+          filterStatus: document.getElementById('filterStatus'),
+        };
+      }
+
+      /**
+       * Open modal
+       */
+      function open() {
+        if (!elements.modal) cacheElements();
+        
+        state.isOpen = true;
+        elements.modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // Prevent background scroll
+        
+        loadData();
+      }
+
+      /**
+       * Close modal
+       */
+      function close() {
+        if (!elements.modal) cacheElements();
+        
+        state.isOpen = false;
+        elements.modal.style.display = 'none';
+        document.body.style.overflow = ''; // Restore background scroll
+      }
+
+      /**
+       * Refresh data
+       */
+      function refresh() {
+        KendaraanService.clearCache();
+        loadData(true);
+      }
+
+      /**
+       * Load data from API
+       * @param {boolean} forceRefresh - Force refresh cache
+       */
+      async function loadData(forceRefresh = false) {
+        showLoading();
+
+        try {
+          const params = {
+            page: state.pagination.page,
+            per_page: state.pagination.per_page,
+          };
+
+          if (state.filters.search) {
+            params.search = state.filters.search;
+          }
+          if (state.filters.status_aktif !== '') {
+            params.status_aktif = state.filters.status_aktif;
+          }
+
+          const data = await KendaraanService.getKendaraan(params, forceRefresh);
+          
+          state.currentData = data.data || [];
+          state.pagination = data.pagination || {
+            page: 1,
+            per_page: 50,
+            total: 0,
+            total_pages: 0,
+          };
+
+          renderData();
+        } catch (error) {
+          console.error('KendaraanModal: Error loading data:', error);
+          showError(error.message);
+          
+          if (typeof NotificationService !== 'undefined') {
+            NotificationService.error(
+              'Gagal Memuat Data',
+              error.message,
+              { duration: 5000 }
+            );
+          }
+        }
+      }
+
+      /**
+       * Render data to table
+       */
+      function renderData() {
+        if (!state.currentData || state.currentData.length === 0) {
+          showEmpty();
+          return;
+        }
+
+        hideAllStates();
+        elements.table.classList.remove('input-hidden');
+
+        // Build table rows
+        const rows = state.currentData.map(kendaraan => {
+          return `
+            <tr>
+              <td><strong>${escapeHtml(kendaraan.nomor_polisi)}</strong></td>
+              <td>${escapeHtml(kendaraan.nama_kendaraan)}</td>
+              <td>${escapeHtml(kendaraan.jenis)}</td>
+              <td>${escapeHtml(kendaraan.merk || '-')}</td>
+              <td>${KendaraanService.formatTahun(kendaraan.tahun)}</td>
+              <td>${escapeHtml(kendaraan.warna || '-')}</td>
+              <td>${KendaraanService.formatKapasitas(kendaraan.kapasitas)}</td>
+              <td>${KendaraanService.getStatusBadge(kendaraan.status_aktif)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        elements.tbody.innerHTML = rows;
+        renderPagination();
+      }
+
+      /**
+       * Render pagination controls
+       */
+      function renderPagination() {
+        const { page, total_pages, total } = state.pagination;
+        
+        if (total_pages <= 1) {
+          elements.pagination.innerHTML = '';
+          return;
+        }
+
+        let html = '<div class="pagination-info">';
+        html += `<span>Halaman ${page} dari ${total_pages} (${total} data)</span>`;
+        html += '</div>';
+        html += '<div class="pagination-buttons">';
+        
+        if (page > 1) {
+          html += `<button onclick="KendaraanModal.goToPage(${page - 1})" class="btn-pagination">← Sebelumnya</button>`;
+        }
+        
+        if (page < total_pages) {
+          html += `<button onclick="KendaraanModal.goToPage(${page + 1})" class="btn-pagination">Berikutnya →</button>`;
+        }
+        
+        html += '</div>';
+        elements.pagination.innerHTML = html;
+      }
+
+      /**
+       * Go to specific page
+       * @param {number} page - Page number
+       */
+      function goToPage(page) {
+        state.pagination.page = page;
+        loadData();
+      }
+
+      /**
+       * Apply filters
+       */
+      function applyFilters() {
+        state.filters.search = elements.searchInput?.value || '';
+        state.filters.status_aktif = elements.filterStatus?.value || '';
+        state.pagination.page = 1; // Reset to first page
+        
+        loadData();
+      }
+
+      /**
+       * Show loading state
+       */
+      function showLoading() {
+        hideAllStates();
+        elements.loading.classList.remove('input-hidden');
+      }
+
+      /**
+       * Show error state
+       * @param {string} message - Error message
+       */
+      function showError(message) {
+        hideAllStates();
+        elements.error.classList.remove('input-hidden');
+        elements.error.querySelector('span').textContent = `⚠️ ${message}`;
+      }
+
+      /**
+       * Show empty state
+       */
+      function showEmpty() {
+        hideAllStates();
+        elements.empty.classList.remove('input-hidden');
+      }
+
+      /**
+       * Hide all states
+       */
+      function hideAllStates() {
+        elements.loading.classList.add('input-hidden');
+        elements.error.classList.add('input-hidden');
+        elements.empty.classList.add('input-hidden');
+        elements.table.classList.add('input-hidden');
+      }
+
+      /**
+       * Escape HTML to prevent XSS
+       * @param {string} text - Text to escape
+       * @returns {string} Escaped text
+       */
+      function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Public API
+      return {
+        open,
+        close,
+        refresh,
+        applyFilters,
+        goToPage,
+      };
+    })();
+
+    init();
+  </script>
+</body>
+
+</html>

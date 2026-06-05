@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Admin Panel Sistem Absensi - PT Transportasi Banyumas Raya" />
+    <title>Admin Panel - Trans Banyumas</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin-koridor.css" />
+    <style>
+      * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    </style>
+  </head>
+
+  <body class="admin-page">
+
+    <!-- ==========================================
+         HEADER — Sticky Top Navigation Bar
+    =========================================== -->
+    <header class="header" role="banner">
+      <div class="header-left">
+        <!-- Brand -->
+        <div class="header-brand">
+          <div class="header-brand__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </div>
+          <div class="header-brand__text">
+            <span class="header-brand__title">Dashboard Admin</span>
+            <span class="header-brand__subtitle">PT Banyumas Raya Transportasi</span>
+          </div>
+        </div>
+
+        <div class="header-divider" aria-hidden="true"></div>
+
+        <!-- Real-time Clock -->
+        <div class="jam-container" aria-label="Jam saat ini">
+          <span id="jamRealtime">00:00:00</span> WIB
+        </div>
+      </div>
+
+      <!-- Mobile hamburger toggle -->
+      <button
+        class="header-menu-toggle"
+        id="headerMenuToggle"
+        aria-label="Toggle menu aksi"
+        aria-expanded="false"
+        aria-controls="headerActionsDrawer"
+        onclick="document.getElementById('headerActionsDrawer').classList.toggle('is-open'); this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') === 'false' ? 'true' : 'false');"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="6"  x2="21" y2="6"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <div class="header-right">
+        <!-- Actions drawer (collapsible on mobile) -->
+        <div class="header-actions-drawer" id="headerActionsDrawer">
+          <div class="button-group">
+            <button id="btnExportExcel" onclick="AdminApp.exportExcel()" class="btn btn-export" title="Export data ke Excel">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+              Export Excel
+            </button>
+
+            <button id="btnSetKoridor" onclick="AdminApp.openSetKoridorModal()" class="btn btn-secondary" title="Kelola koridor bus">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"/>
+                <line x1="3" y1="6"  x2="9" y2="6"/>
+                <line x1="15" y1="6" x2="21" y2="6"/>
+                <line x1="3" y1="18" x2="9" y2="18"/>
+                <line x1="15" y1="18" x2="21" y2="18"/>
+              </svg>
+              Set Koridor
+            </button>
+
+            <button id="btnDataUser" onclick="AdminApp.openUserDataModal()" class="btn btn-primary" title="Kelola data karyawan">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+              Data User
+            </button>
+
+            <button id="btnTitikAbsen" onclick="AdminApp.openTitikAbsenModal()" class="btn btn-primary" title="Kelola titik absen">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              Titik Absen
+            </button>
+
+            <button id="btnKendaraan" onclick="AdminApp.openKendaraanModal()" class="btn btn-secondary" title="Kelola data kendaraan">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2"/>
+                <path d="M16 8h4l3 4v3h-7V8z"/>
+                <circle cx="5.5" cy="18.5" r="2.5"/>
+                <circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+              Kendaraan
+            </button>
+
+            <button id="btnLogout" onclick="AdminApp.logout()" class="btn btn-danger" title="Keluar dari sistem">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              Keluar
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==========================================
+         FILTER TOOLBAR
+    =========================================== -->
+    <div class="filter-toolbar" role="search" aria-label="Filter data absensi">
+
+      <!-- Filter Tanggal -->
+      <div class="filter-section">
+        <label for="filterTanggal" class="label-bold">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8"  y1="2" x2="8"  y2="6"/>
+            <line x1="3"  y1="10" x2="21" y2="10"/>
+          </svg>
+          Pilih Tanggal
+        </label>
+        <input type="date" id="filterTanggal" class="input-date" aria-label="Filter berdasarkan tanggal" />
+      </div>
+
+      <div class="filter-divider" aria-hidden="true"></div>
+
+      <!-- Hapus Massal -->
+      <div class="filter-section">
+        <label class="label-bold">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <line x1="10" y1="11" x2="10" y2="17"/>
+            <line x1="14" y1="11" x2="14" y2="17"/>
+          </svg>
+          Hapus Data Massal
+        </label>
+        <div class="input-group">
+          <select
+            id="tipeHapus"
+            class="input-select"
+            onchange="AdminApp.toggleInputHapus()"
+            aria-label="Pilih kategori hapus"
+          >
+            <option value="">-- Pilih Kategori --</option>
+            <option value="hari">Per Hari</option>
+            <option value="minggu">Per Minggu</option>
+            <option value="bulan">Per Bulan</option>
+          </select>
+
+          <input type="date"  id="inputHapusHari"  class="input-date input-hidden" aria-label="Pilih tanggal" />
+          <input type="week"  id="inputHapusMinggu" class="input-date input-hidden" aria-label="Pilih minggu" />
+          <input type="month" id="inputHapusBulan"  class="input-date input-hidden" aria-label="Pilih bulan" />
+
+          <button
+            id="btnEksekusiHapus"
+            onclick="AdminApp.hapusMassal()"
+            class="btn btn-danger-outline"
+            title="Hapus data yang dipilih"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              <line x1="10" y1="11" x2="10" y2="17"/>
+              <line x1="14" y1="11" x2="14" y2="17"/>
+            </svg>
+            Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         MAIN CONTENT
+    =========================================== -->
+    <main class="admin-main" role="main">
+
+      <!-- Quick Stats Dashboard -->
+      <section class="stats-dashboard" aria-label="Ringkasan statistik absensi hari ini">
+
+        <div class="stat-card stat-card--masuk">
+          <div class="stat-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+              <polyline points="10 17 15 12 10 7"/>
+              <line x1="15" y1="12" x2="3" y2="12"/>
+            </svg>
+          </div>
+          <div class="stat-card__content">
+            <p class="stat-card__label">Absensi Masuk</p>
+            <p class="stat-card__value" id="statMasuk">0</p>
+            <p class="stat-card__subtext">Hari ini</p>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card--keluar">
+          <div class="stat-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </div>
+          <div class="stat-card__content">
+            <p class="stat-card__label">Absensi Keluar</p>
+            <p class="stat-card__value" id="statKeluar">0</p>
+            <p class="stat-card__subtext">Hari ini</p>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card--belum">
+          <div class="stat-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+          </div>
+          <div class="stat-card__content">
+            <p class="stat-card__label">Belum Absen</p>
+            <p class="stat-card__value" id="statBelum">0</p>
+            <p class="stat-card__subtext">Belum masuk</p>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card--total">
+          <div class="stat-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="stat-card__content">
+            <p class="stat-card__label">Total Karyawan</p>
+            <p class="stat-card__value" id="statTotal">0</p>
+            <p class="stat-card__subtext">Aktif</p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Absensi Table -->
+      <div class="table-container" role="region" aria-label="Tabel data absensi">
+        <table aria-label="Data absensi karyawan">
+          <thead>
+            <tr>
+              <th scope="col">ID Karyawan</th>
+              <th scope="col">Nama</th>
+              <th scope="col">Departemen/Shift</th>
+              <th scope="col">Koridor &amp; Armada</th>
+              <th scope="col">Jam Masuk</th>
+              <th scope="col">Jam Keluar</th>
+              <th scope="col">Lokasi Cabang</th>
+              <th scope="col">Keterangan</th>
+              <th scope="col">Status</th>
+              <th scope="col">Foto Masuk</th>
+              <th scope="col">Foto Keluar</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelAbsensi">
+            <tr>
+              <td colspan="12" class="text-center">Memuat data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </main><!-- /.admin-main -->
+
+
+    <!-- ==========================================
+         MODAL: Kelola Titik Absen
+    =========================================== -->
+    <div
+      id="titikAbsenModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titikAbsenTitle"
+    >
+      <div class="modal-content modal-titik-absen" onclick="event.stopPropagation()">
+
+        <div class="modal-titik-absen__header">
+          <div class="modal-titik-absen__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <h3 class="modal-titik-absen__title" id="titikAbsenTitle">Kelola Titik Absen</h3>
+          <button onclick="AdminApp.closeTitikAbsenModal()" class="modal-titik-absen__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-titik-absen__toolbar">
+          <button onclick="AdminApp.loadTitikAbsenData()" class="btn btn-refresh" title="Refresh Data">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            Refresh
+          </button>
+          <button onclick="AdminApp.openFormTitikAbsen()" class="btn btn-add" title="Tambah Titik Absen">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Tambah Titik
+          </button>
+        </div>
+
+        <div class="modal-titik-absen__body">
+          <div id="titikAbsenLoading" class="loading-indicator">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+            <span>Memuat data titik absen...</span>
+          </div>
+          <div id="titikAbsenError" class="error-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            <span>Gagal memuat data. Silakan coba lagi.</span>
+          </div>
+          <div id="titikAbsenEmpty" class="empty-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <span>Belum ada titik absen. Tambahkan titik baru.</span>
+          </div>
+          <table id="tabelTitikAbsen" class="tabel-titik-absen input-hidden" aria-label="Daftar titik absen">
+            <thead>
+              <tr>
+                <th scope="col">Nama Lokasi</th>
+                <th scope="col">Koordinat</th>
+                <th scope="col">Radius (m)</th>
+                <th scope="col">Alamat</th>
+                <th scope="col">Keterangan</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bodyTabelTitikAbsen"><!-- rendered by JS --></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Form Tambah/Edit Titik Absen
+    =========================================== -->
+    <div
+      id="formTitikAbsenModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="formTitikAbsenTitle"
+    >
+      <div class="modal-content modal-form-titik-absen" onclick="event.stopPropagation()">
+
+        <div class="modal-form-titik-absen__header">
+          <div class="modal-form-titik-absen__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <h3 class="modal-form-titik-absen__title" id="formTitikAbsenTitle">Tambah Titik Absen</h3>
+          <button onclick="AdminApp.closeFormTitikAbsen()" class="modal-form-titik-absen__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-form-titik-absen__body">
+          <input type="hidden" id="formTitikAbsenId" value="" />
+
+          <div class="form-group">
+            <label for="formNamaLokasi" class="form-label">Nama Lokasi <span class="required-star">*</span></label>
+            <input type="text" id="formNamaLokasi" class="form-input" placeholder="Contoh: Pool A, Kantor Cabang 1" maxlength="100" required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="formLatitude" class="form-label">Latitude <span class="required-star">*</span></label>
+              <input type="number" id="formLatitude" class="form-input" placeholder="-6.200000" step="any" min="-90" max="90" required />
+            </div>
+            <div class="form-group">
+              <label for="formLongitude" class="form-label">Longitude <span class="required-star">*</span></label>
+              <input type="number" id="formLongitude" class="form-input" placeholder="106.816666" step="any" min="-180" max="180" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="formRadius" class="form-label">Radius (meter) <span class="required-star">*</span></label>
+            <input type="number" id="formRadius" class="form-input" placeholder="100" min="1" step="1" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formAlamat" class="form-label">Alamat</label>
+            <textarea id="formAlamat" class="form-textarea" placeholder="Alamat lengkap lokasi absen" rows="3" maxlength="500"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="formKeteranganTitik" class="form-label">Keterangan</label>
+            <textarea id="formKeterangan" class="form-textarea" placeholder="Keterangan tambahan (opsional)" rows="2" maxlength="255"></textarea>
+          </div>
+
+          <div id="formError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-form-titik-absen__footer">
+          <button onclick="AdminApp.closeFormTitikAbsen()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveTitikAbsen()" class="btn btn-primary btn-save-titik" id="btnSaveTitikAbsen">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Kelola Data User
+    =========================================== -->
+    <div
+      id="userDataModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="userDataTitle"
+    >
+      <div class="modal-content modal-user-data" onclick="event.stopPropagation()">
+
+        <div class="modal-user-data__header">
+          <div class="modal-user-data__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <h3 class="modal-user-data__title" id="userDataTitle">Kelola Data User</h3>
+          <button onclick="AdminApp.closeUserDataModal()" class="modal-user-data__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-user-data__toolbar">
+          <button onclick="AdminApp.loadUserData()" class="btn btn-refresh" title="Refresh Data">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            Refresh
+          </button>
+          <button onclick="AdminApp.openAddUserForm()" class="btn btn-add" title="Tambah User Baru">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Tambah User
+          </button>
+        </div>
+
+        <div class="modal-user-data__filters" role="search" aria-label="Filter user">
+          <div class="filter-group">
+            <input
+              type="text"
+              id="userSearchInput"
+              class="form-input"
+              placeholder="Cari ID atau nama..."
+              oninput="AdminApp.handleUserSearch()"
+              aria-label="Cari user berdasarkan ID atau nama"
+            />
+          </div>
+          <div class="filter-group">
+            <select id="userFilterDept" class="form-input form-select" onchange="AdminApp.handleUserSearch()" aria-label="Filter departemen">
+              <option value="">Semua Departemen</option>
+              <option value="Admin">Admin</option>
+              <option value="Karyawan">Karyawan</option>
+              <option value="Supir">Supir</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <select id="userFilterStatus" class="form-input form-select" onchange="AdminApp.handleUserSearch()" aria-label="Filter status">
+              <option value="">Semua Status</option>
+              <option value="1">Aktif</option>
+              <option value="0">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-user-data__body">
+          <div id="userDataLoading" class="loading-indicator">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+            <span>Memuat data user...</span>
+          </div>
+          <div id="userDataError" class="error-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            <span>Gagal memuat data. Silakan coba lagi.</span>
+          </div>
+          <div id="userDataEmpty" class="empty-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <span>Belum ada data user.</span>
+          </div>
+          <div class="tabel-user-data-wrapper input-hidden" id="tabelUserDataWrapper">
+            <table id="tabelUserData" class="tabel-user-data" aria-label="Daftar data user">
+              <thead>
+                <tr>
+                  <th scope="col" width="100">ID Karyawan</th>
+                  <th scope="col">Nama Lengkap</th>
+                  <th scope="col" width="120">Departemen</th>
+                  <th scope="col" width="90">Status</th>
+                  <th scope="col" width="150">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="bodyTabelUserData"><!-- rendered by JS --></tbody>
+            </table>
+            <div id="userPagination" class="pagination-container">
+              <button onclick="AdminApp.goToUserPage('prev')" class="pagination-btn" id="userPrevBtn" aria-label="Halaman sebelumnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Sebelumnya
+              </button>
+              <span class="pagination-info" id="userPaginationInfo" aria-live="polite">Halaman 1 dari 1</span>
+              <button onclick="AdminApp.goToUserPage('next')" class="pagination-btn" id="userNextBtn" aria-label="Halaman berikutnya">
+                Selanjutnya
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Form Tambah/Edit User
+    =========================================== -->
+    <div
+      id="formUserModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="formUserTitle"
+    >
+      <div class="modal-content modal-form-user" onclick="event.stopPropagation()">
+
+        <div class="modal-form-user__header">
+          <div class="modal-form-user__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <h3 class="modal-form-user__title" id="formUserTitle">Tambah User Baru</h3>
+          <button onclick="AdminApp.closeFormUserModal()" class="modal-form-user__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-form-user__body">
+          <input type="hidden" id="formUserId" value="" />
+
+          <div class="form-group">
+            <label for="formUserIdKaryawan" class="form-label">ID Karyawan <span class="required-star">*</span></label>
+            <input type="text" id="formUserIdKaryawan" class="form-input" placeholder="Contoh: K001, S001" maxlength="50" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formUserName" class="form-label">Nama Lengkap <span class="required-star">*</span></label>
+            <input type="text" id="formUserName" class="form-input" placeholder="Masukkan nama lengkap" maxlength="100" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formUserPassword" class="form-label">
+              Password <span class="required-star" id="passwordRequired">*</span>
+            </label>
+            <input type="password" id="formUserPassword" class="form-input" placeholder="Masukkan password" maxlength="255" />
+            <small class="form-hint" id="passwordHint">Wajib diisi untuk user baru</small>
+          </div>
+
+          <div class="form-group">
+            <label for="formUserDept" class="form-label">Departemen <span class="required-star">*</span></label>
+            <select id="formUserDept" class="form-input form-select" required>
+              <option value="">-- Pilih Departemen --</option>
+              <option value="Admin">Admin</option>
+              <option value="Karyawan">Karyawan</option>
+              <option value="Supir">Supir</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="formUserStatus" class="form-label">Status Aktif <span class="required-star">*</span></label>
+            <select id="formUserStatus" class="form-input form-select" required>
+              <option value="1">Aktif</option>
+              <option value="0">Nonaktif</option>
+            </select>
+          </div>
+
+          <div id="formUserError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-form-user__footer">
+          <button onclick="AdminApp.closeFormUserModal()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveUserData()" class="btn btn-primary btn-save-user" id="btnSaveUser">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Kelola Koridor
+    =========================================== -->
+    <div
+      id="setKoridorModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="setKoridorTitle"
+    >
+      <div class="modal-content modal-set-koridor" onclick="event.stopPropagation()">
+
+        <div class="modal-set-koridor__header">
+          <div class="modal-set-koridor__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <path d="M16 8h4l3 4v3h-7V8z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <h3 class="modal-set-koridor__title" id="setKoridorTitle">Kelola Koridor</h3>
+          <button onclick="AdminApp.closeSetKoridorModal()" class="modal-set-koridor__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-set-koridor__toolbar">
+          <button onclick="AdminApp.loadKoridorData()" class="btn btn-refresh" title="Refresh Data">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            Refresh
+          </button>
+          <button onclick="AdminApp.openFormKoridor()" class="btn btn-add" title="Tambah Koridor">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Tambah Koridor
+          </button>
+        </div>
+
+        <div class="modal-set-koridor__body">
+          <div id="koridorLoading" class="loading-indicator">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+            <span>Memuat data koridor...</span>
+          </div>
+          <div id="koridorError" class="error-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            <span>Gagal memuat data. Silakan coba lagi.</span>
+          </div>
+          <div id="koridorEmpty" class="empty-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <span>Belum ada koridor. Tambahkan koridor baru.</span>
+          </div>
+          <table id="tabelKoridor" class="tabel-koridor input-hidden" aria-label="Daftar koridor">
+            <thead>
+              <tr>
+                <th scope="col" width="80">Kode</th>
+                <th scope="col">Nama Koridor</th>
+                <th scope="col">Rute</th>
+                <th scope="col" width="80">Status</th>
+                <th scope="col" width="120">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bodyTabelKoridor"><!-- rendered by JS --></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Form Tambah/Edit Koridor
+    =========================================== -->
+    <div
+      id="formKoridorModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="formKoridorTitle"
+    >
+      <div class="modal-content modal-form-koridor" onclick="event.stopPropagation()">
+
+        <div class="modal-form-koridor__header">
+          <div class="modal-form-koridor__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <path d="M16 8h4l3 4v3h-7V8z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <h3 class="modal-form-koridor__title" id="formKoridorTitle">Tambah Koridor</h3>
+          <button onclick="AdminApp.closeFormKoridor()" class="modal-form-koridor__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-form-koridor__body">
+          <input type="hidden" id="formKoridorId" value="" />
+
+          <div class="form-group">
+            <label for="formKodeKoridor" class="form-label">Kode Koridor <span class="required-star">*</span></label>
+            <input type="text" id="formKodeKoridor" class="form-input" placeholder="Contoh: K1, K2, K3" maxlength="20" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formNamaKoridor" class="form-label">Nama Koridor <span class="required-star">*</span></label>
+            <input type="text" id="formNamaKoridor" class="form-input" placeholder="Contoh: Koridor 1" maxlength="100" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formRute" class="form-label">Rute <span class="required-star">*</span></label>
+            <textarea id="formRute" class="form-textarea" placeholder="Contoh: Terminal Bulupitu - Kebondalem" rows="3" maxlength="500" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="formStatusAktif" class="form-label">Status <span class="required-star">*</span></label>
+            <select id="formStatusAktif" class="form-input form-select" required>
+              <option value="1">Aktif</option>
+              <option value="0">Nonaktif</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="formKeteranganKoridor" class="form-label">Keterangan</label>
+            <textarea id="formKeterangan" class="form-textarea" placeholder="Keterangan tambahan (opsional)" rows="2" maxlength="255"></textarea>
+          </div>
+
+          <div id="formKoridorError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-form-koridor__footer">
+          <button onclick="AdminApp.closeFormKoridor()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveKoridor()" class="btn btn-primary btn-save-koridor" id="btnSaveKoridor">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Edit Keterangan
+    =========================================== -->
+    <div
+      id="editKeteranganModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editKeteranganTitle"
+    >
+      <div class="modal-content modal-edit-keterangan" onclick="event.stopPropagation()">
+
+        <div class="modal-edit-keterangan__header">
+          <div class="modal-edit-keterangan__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </div>
+          <h3 class="modal-edit-keterangan__title" id="editKeteranganTitle">Edit Keterangan</h3>
+        </div>
+
+        <div class="modal-edit-keterangan__body">
+          <label for="inputKeteranganEdit" class="modal-edit-keterangan__label">
+            Masukkan Keterangan Baru
+          </label>
+          <textarea
+            id="inputKeteranganEdit"
+            class="modal-edit-keterangan__textarea"
+            placeholder="Contoh: LONGSHIFT MENGGANTIKAN ALFIAN UPUT PRASETYO CUTI"
+            rows="4"
+            maxlength="2000"
+          ></textarea>
+          <p class="modal-edit-keterangan__hint">
+            <span id="charCount">0</span>/2000 karakter
+            <span class="hint-divider">|</span>
+            <span id="charWarning" class="char-warning" style="display: none">Mendekati batas maksimal</span>
+          </p>
+        </div>
+
+        <div class="modal-edit-keterangan__footer">
+          <button onclick="AdminApp.closeEditKeteranganModal()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveEditKeterangan()" class="btn btn-primary btn-save-keterangan">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan Perubahan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Edit Koridor & Armada
+    =========================================== -->
+    <div
+      id="editKoridorArmadaModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editKoridorArmadaTitle"
+    >
+      <div class="modal-content modal-edit-koridor-armada" onclick="event.stopPropagation()">
+
+        <div class="modal-edit-koridor-armada__header">
+          <div class="modal-edit-koridor-armada__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <path d="M16 8h4l3 4v3h-7V8z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <h3 class="modal-edit-koridor-armada__title" id="editKoridorArmadaTitle">Edit Koridor &amp; Armada</h3>
+          <button onclick="AdminApp.closeEditKoridorArmadaModal()" class="modal-edit-koridor-armada__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-edit-koridor-armada__body">
+          <input type="hidden" id="formKoridorArmadaId" value="" />
+
+          <div class="form-group">
+            <label for="formShift" class="form-label">Shift</label>
+            <input type="text" id="formShift" class="form-input" placeholder="Shift kerja" readonly disabled />
+          </div>
+
+          <div class="form-group">
+            <label for="formKoridor" class="form-label">Koridor <span class="required-star">*</span></label>
+            <select id="formKoridor" class="form-input form-select" required>
+              <option value="">-- Pilih Koridor --</option>
+            </select>
+            <small class="form-hint" id="koridorHint">Memuat data koridor...</small>
+          </div>
+
+          <div class="form-group">
+            <label for="formNoBis" class="form-label">Nomor Armada / Bis <span class="required-star">*</span></label>
+            <select id="formNoBis" class="form-input form-select" required>
+              <option value="">-- Pilih Armada / Bis --</option>
+            </select>
+          </div>
+
+          <div id="formKoridorArmadaError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-edit-koridor-armada__footer">
+          <button onclick="AdminApp.closeEditKoridorArmadaModal()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveEditKoridorArmada()" class="btn btn-primary btn-save-koridor-armada">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan Perubahan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Edit Departemen & Shift
+    =========================================== -->
+    <div
+      id="editDepartemenShiftModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editDepartemenShiftTitle"
+    >
+      <div class="modal-content modal-edit-departemen-shift" onclick="event.stopPropagation()">
+
+        <div class="modal-edit-departemen-shift__header">
+          <div class="modal-edit-departemen-shift__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <h3 class="modal-edit-departemen-shift__title" id="editDepartemenShiftTitle">Edit Departemen &amp; Shift</h3>
+          <button onclick="AdminApp.closeEditDepartemenShiftModal()" class="modal-edit-departemen-shift__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-edit-departemen-shift__body">
+          <input type="hidden" id="formDepartemenShiftId" value="" />
+
+          <div class="form-group">
+            <label for="formIdKaryawan" class="form-label">ID Karyawan</label>
+            <input type="text" id="formIdKaryawan" class="form-input" placeholder="ID Karyawan" readonly disabled />
+          </div>
+
+          <div class="form-group">
+            <label for="formNamaKaryawan" class="form-label">Nama Karyawan</label>
+            <input type="text" id="formNamaKaryawan" class="form-input" placeholder="Nama karyawan" readonly disabled />
+          </div>
+
+          <div class="form-group">
+            <label for="formDepartemen" class="form-label">Departemen <span class="required-star">*</span></label>
+            <input type="text" id="formDepartemen" class="form-input" placeholder="Contoh: Supir, Kenek, Admin" maxlength="100" readonly disabled />
+          </div>
+
+          <div class="form-group">
+            <label for="formShiftEdit" class="form-label">Shift <span class="required-star">*</span></label>
+            <select id="formShiftEdit" class="form-input form-select" required>
+              <option value="">-- Pilih Shift --</option>
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Standby">Standby</option>
+            </select>
+          </div>
+
+          <div id="formDepartemenShiftError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-edit-departemen-shift__footer">
+          <button onclick="AdminApp.closeEditDepartemenShiftModal()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveEditDepartemenShift()" class="btn btn-primary btn-save-departemen-shift">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan Perubahan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Kelola Data Kendaraan
+    =========================================== -->
+    <div
+      id="kendaraanModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kendaraanTitle"
+    >
+      <div class="modal-content modal-kendaraan" onclick="event.stopPropagation()">
+
+        <div class="modal-kendaraan__header">
+          <div class="modal-kendaraan__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <path d="M16 8h4l3 4v3h-7V8z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <h3 class="modal-kendaraan__title" id="kendaraanTitle">Kelola Data Kendaraan</h3>
+          <button onclick="AdminApp.closeKendaraanModal()" class="modal-kendaraan__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-kendaraan__toolbar">
+          <button onclick="AdminApp.loadKendaraanData()" class="btn btn-refresh" title="Refresh Data">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+            </svg>
+            Refresh
+          </button>
+          <button onclick="AdminApp.openFormKendaraan()" class="btn btn-add" title="Tambah Kendaraan">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Tambah Kendaraan
+          </button>
+        </div>
+
+        <div class="modal-kendaraan__filters" role="search" aria-label="Filter kendaraan">
+          <div class="filter-group">
+            <input
+              type="text"
+              id="kendaraanSearchInput"
+              class="form-input"
+              placeholder="Cari berdasarkan koridor atau lambung..."
+              oninput="AdminApp.handleKendaraanSearch()"
+              aria-label="Cari kendaraan"
+            />
+          </div>
+        </div>
+
+        <div class="modal-kendaraan__body">
+          <div id="kendaraanLoading" class="loading-indicator">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+            </svg>
+            <span>Memuat data kendaraan...</span>
+          </div>
+          <div id="kendaraanError" class="error-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="15" y1="9" x2="9" y2="15"/>
+              <line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            <span>Gagal memuat data. Silakan coba lagi.</span>
+          </div>
+          <div id="kendaraanEmpty" class="empty-indicator input-hidden">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <span>Belum ada data kendaraan.</span>
+          </div>
+          <div class="tabel-kendaraan-wrapper input-hidden" id="tabelKendaraanWrapper">
+            <table id="tabelKendaraan" class="tabel-kendaraan" aria-label="Daftar data kendaraan">
+              <thead>
+                <tr>
+                  <th scope="col" width="100">Urutan</th>
+                  <th scope="col">Kor Kendaraan</th>
+                  <th scope="col">Lambung</th>
+                  <th scope="col" width="150">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="bodyTabelKendaraan"><!-- rendered by JS --></tbody>
+            </table>
+            <div id="kendaraanPagination" class="pagination-container">
+              <button onclick="AdminApp.goToKendaraanPage('prev')" class="pagination-btn" id="kendaraanPrevBtn" aria-label="Halaman sebelumnya">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                Sebelumnya
+              </button>
+              <span class="pagination-info" id="kendaraanPaginationInfo" aria-live="polite">Halaman 1 dari 1</span>
+              <button onclick="AdminApp.goToKendaraanPage('next')" class="pagination-btn" id="kendaraanNextBtn" aria-label="Halaman berikutnya">
+                Selanjutnya
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         MODAL: Form Tambah/Edit Kendaraan
+    =========================================== -->
+    <div
+      id="formKendaraanModal"
+      class="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="formKendaraanTitle"
+    >
+      <div class="modal-content modal-form-kendaraan" onclick="event.stopPropagation()">
+
+        <div class="modal-form-kendaraan__header">
+          <div class="modal-form-kendaraan__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <path d="M16 8h4l3 4v3h-7V8z"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <h3 class="modal-form-kendaraan__title" id="formKendaraanTitle">Tambah Kendaraan</h3>
+          <button onclick="AdminApp.closeFormKendaraan()" class="modal-form-kendaraan__close" aria-label="Tutup">&times;</button>
+        </div>
+
+        <div class="modal-form-kendaraan__body">
+          <input type="hidden" id="formKendaraanId" value="" />
+
+          <div class="form-group">
+            <label for="formKendaraanUrutan" class="form-label">Urutan</label>
+            <input type="number" id="formKendaraanUrutan" class="form-input" placeholder="Masukkan urutan" min="0" step="1" />
+          </div>
+
+          <div class="form-group">
+            <label for="formKendaraanKorKendaraan" class="form-label">Kor Kendaraan <span class="required-star">*</span></label>
+            <input type="text" id="formKendaraanKorKendaraan" class="form-input" placeholder="Contoh: Koridor 1, Koridor 2" maxlength="50" required />
+          </div>
+
+          <div class="form-group">
+            <label for="formKendaraanLambung" class="form-label">Lambung <span class="required-star">*</span></label>
+            <input type="text" id="formKendaraanLambung" class="form-input" placeholder="Contoh: ARM 001, BUS 123" maxlength="50" required />
+          </div>
+
+          <div id="formKendaraanError" class="form-error input-hidden"></div>
+        </div>
+
+        <div class="modal-form-kendaraan__footer">
+          <button onclick="AdminApp.closeFormKendaraan()" class="btn btn-secondary">Batal</button>
+          <button onclick="AdminApp.saveKendaraan()" class="btn btn-primary btn-save-kendaraan" id="btnSaveKendaraan">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Simpan
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         CONFIRM DIALOG (shared)
+    =========================================== -->
+    <div
+      id="confirmDialog"
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmTitle"
+      aria-describedby="confirmMessage"
+    >
+      <div class="confirm-dialog__box">
+        <div class="confirm-dialog__header">
+          <div class="confirm-dialog__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9"  x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="confirm-dialog__title" id="confirmTitle">Konfirmasi</h3>
+            <p class="confirm-dialog__subtitle" id="confirmSubtitle"></p>
+          </div>
+        </div>
+        <div class="confirm-dialog__body">
+          <p class="confirm-dialog__message" id="confirmMessage"></p>
+          <div class="confirm-dialog__highlight input-hidden" id="confirmHighlight"></div>
+        </div>
+        <div class="confirm-dialog__footer">
+          <button class="confirm-dialog__btn confirm-dialog__btn--cancel" id="confirmCancel">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Batal
+          </button>
+          <button class="confirm-dialog__btn confirm-dialog__btn--confirm" id="confirmAction">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+            Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ==========================================
+         SCRIPTS
+    =========================================== -->
+    <script src="services/kendaraan.service.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="admin.js"></script>
+
+    <!-- Debug Panel (Development only) -->
+    <script>
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        window.DebugUtils = {
+          testEditKeterangan: function(idAbsensi, keterangan) {
+            console.log('[Debug] Testing edit keterangan...');
+            fetch('api/edit_keterangan.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id_absensi: Number(idAbsensi),
+                keterangan: keterangan || 'Test keterangan ' + new Date().toLocaleTimeString('id-ID'),
+              }),
+            })
+              .then(r => r.json())
+              .then(result => {
+                console.log('[Debug] Result:', result);
+                alert(result.status === 'success' ? '✓ Success: ' + result.message : '✗ Failed: ' + result.message);
+              })
+              .catch(err => {
+                console.error('[Debug] Error:', err);
+                alert('✗ Error: ' + err.message);
+              });
+          },
+          checkApiConnection: function() {
+            fetch('api/admin_data.php?tanggal=' + new Date().toISOString().split('T')[0])
+              .then(r => r.json())
+              .then(data => {
+                console.log('[Debug] API Connection: OK', data);
+                alert('✓ API Connection OK\nRecords: ' + (data.data ? data.data.length : 0));
+              })
+              .catch(err => {
+                console.error('[Debug] API Connection: FAILED', err);
+                alert('✗ API Connection Failed\n' + err.message);
+              });
+          },
+        };
+        console.log('%c[Debug] Debug utilities loaded', 'color: green; font-weight: bold');
+        console.log('%c[Debug] Usage: DebugUtils.testEditKeterangan(id, keterangan)', 'color: blue');
+        console.log('%c[Debug] Usage: DebugUtils.checkApiConnection()', 'color: blue');
+      }
+    </script>
+
+  </body>
+</html>

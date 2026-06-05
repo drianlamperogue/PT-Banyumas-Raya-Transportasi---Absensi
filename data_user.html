@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen User - Admin Panel</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <style>
+    /* ============================================================================
+         NOTIFICATION SYSTEM - Modern, Scalable Notification Components
+         ============================================================================ */
+    .notification-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .notification-overlay.active {
+      display: flex;
+    }
+
+    .notification-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 0;
+      max-width: 450px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.05);
+      transform: scale(0.9);
+      opacity: 0;
+      animation: slideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      overflow: hidden;
+    }
+
+    .notification-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .notification-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notification-icon.warning {
+      background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+      color: #f57c00;
+    }
+
+    .notification-icon.error {
+      background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+      color: #d32f2f;
+    }
+
+    .notification-icon.success {
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+      color: #388e3c;
+    }
+
+    .notification-icon.info {
+      background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+      color: #1976d2;
+    }
+
+    .notification-icon svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .notification-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0;
+    }
+
+    .notification-body {
+      padding: 20px 24px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #666;
+    }
+
+    .notification-body strong {
+      color: #333;
+      font-weight: 600;
+    }
+
+    .notification-footer {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      padding: 16px 24px 24px;
+    }
+
+    .notification-btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-width: 100px;
+    }
+
+    .notification-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .notification-btn:active {
+      transform: translateY(0);
+    }
+
+    .notification-btn.primary {
+      background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+      color: white;
+    }
+
+    .notification-btn.primary:hover {
+      background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+    }
+
+    .notification-btn.danger {
+      background: linear-gradient(135deg, #d32f2f 0%, #c62828 100%);
+      color: white;
+    }
+
+    .notification-btn.danger:hover {
+      background: linear-gradient(135deg, #c62828 0%, #b71c1c 100%);
+    }
+
+    .notification-btn.secondary {
+      background: #f5f5f5;
+      color: #666;
+    }
+
+    .notification-btn.secondary:hover {
+      background: #e0e0e0;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: scale(0.9) translateY(-20px);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      to {
+        transform: scale(0.9);
+        opacity: 0;
+      }
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 10001;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast {
+      background: white;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      max-width: 420px;
+      animation: toastSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-left: 4px solid;
+    }
+
+    .toast.success {
+      border-left-color: #388e3c;
+    }
+
+    .toast.error {
+      border-left-color: #d32f2f;
+    }
+
+    .toast.warning {
+      border-left-color: #f57c00;
+    }
+
+    .toast.info {
+      border-left-color: #1976d2;
+    }
+
+    .toast-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toast.success .toast-icon {
+      background: #e8f5e9;
+      color: #388e3c;
+    }
+
+    .toast.error .toast-icon {
+      background: #ffebee;
+      color: #d32f2f;
+    }
+
+    .toast.warning .toast-icon {
+      background: #fff3e0;
+      color: #f57c00;
+    }
+
+    .toast.info .toast-icon {
+      background: #e3f2fd;
+      color: #1976d2;
+    }
+
+    .toast-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .toast-content {
+      flex: 1;
+    }
+
+    .toast-message {
+      font-size: 14px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .toast-close {
+      background: none;
+      border: none;
+      color: #999;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+
+    .toast-close:hover {
+      color: #666;
+    }
+
+    @keyframes toastSlideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes toastSlideOut {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+
+      to {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .notification-box {
+        width: 95%;
+        margin: 20px;
+      }
+
+      .notification-header {
+        padding: 16px 20px 12px;
+      }
+
+      .notification-body {
+        padding: 16px 20px;
+      }
+
+      .notification-footer {
+        padding: 12px 20px 20px;
+        flex-direction: column-reverse;
+      }
+
+      .notification-btn {
+        width: 100%;
+      }
+
+      .toast-container {
+        top: 16px;
+        right: 16px;
+        left: 16px;
+      }
+
+      .toast {
+        min-width: auto;
+        max-width: none;
+      }
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .btn-edit {
+      background: #FF9800;
+      color: white;
+    }
+
+    .btn-edit:hover {
+      background: #F57C00;
+    }
+
+    .btn-delete {
+      background: var(--primary-red);
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background: var(--dark-red);
+    }
+
+    .status-badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-aktif {
+      background: #E8F5E9;
+      color: #2E7D32;
+    }
+
+    .status-nonaktif {
+      background: #FFEBEE;
+      color: #C62828;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .search-bar input,
+    .search-bar select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .search-bar input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .search-bar select {
+      min-width: 150px;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .pagination button {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .pagination button:hover:not(:disabled) {
+      background: #f0f0f0;
+    }
+
+    .pagination button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .pagination span {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+
+    .empty-state svg {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 15px;
+      opacity: 0.3;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <div class="header-left">
+      <h2>Manajemen User</h2>
+      <p style="color: #666; font-size: 14px">Kelola data karyawan dan akun user</p>
+    </div>
+    <div class="header-right">
+      <div class="button-group">
+        <button onclick="UserApp.backToAdmin()" class="btn btn-secondary">
+          ← Kembali
+        </button>
+        <button onclick="UserApp.openAddModal()" class="btn btn-add">
+          + Tambah User
+        </button>
+        <button onclick="UserApp.loadData()" class="btn btn-export">
+          🔄 Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Cari berdasarkan ID atau nama..."
+        oninput="UserApp.handleSearch()" />
+      <select id="filterDept" onchange="UserApp.handleSearch()">
+        <option value="">Semua Departemen</option>
+        <option value="Supir">Supir</option>
+        <option value="Admin">Admin</option>
+        <option value="Karyawan">Karyawan</option>
+      </select>
+      <select id="filterStatus" onchange="UserApp.handleSearch()">
+        <option value="">Semua Status</option>
+        <option value="1">Aktif</option>
+        <option value="0">Nonaktif</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID Karyawan</th>
+          <th>Nama Lengkap</th>
+          <th>Departemen</th>
+          <th>Status</th>
+          <th style="width: 150px">Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="tabelUsers">
+        <tr>
+          <td colspan="5" class="text-center">Memuat data...</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- Modal Tambah/Edit User -->
+  <div id="modalUser" class="modal-overlay">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h3 class="modal-title" id="modalTitle">Tambah User Baru</h3>
+
+      <div class="form-group">
+        <label for="userId" class="form-label">ID Karyawan</label>
+        <input type="text" id="userId" class="form-input" placeholder="Contoh: K001" />
+      </div>
+
+      <div class="form-group">
+        <label for="userName" class="form-label">Nama Lengkap</label>
+        <input type="text" id="userName" class="form-input" placeholder="Masukkan nama lengkap" />
+      </div>
+
+      <div class="form-group">
+        <label for="userPassword" class="form-label">Password</label>
+        <input type="text" id="userPassword" class="form-input" placeholder="Masukkan password" />
+      </div>
+
+      <div class="form-group">
+        <label for="userDept" class="form-label">Departemen / Peran</label>
+        <select id="userDept" class="form-input">
+          <option value="">-- Pilih Departemen --</option>
+          <option value="Supir">Supir</option>
+          <option value="Admin">Admin</option>
+          <option value="Karyawan">Karyawan</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="statusGroup">
+        <label for="userStatus" class="form-label">Status Aktif</label>
+        <select id="userStatus" class="form-input">
+          <option value="1">Aktif</option>
+          <option value="0">Nonaktif</option>
+        </select>
+      </div>
+
+      <div class="modal-actions">
+        <button onclick="UserApp.saveUser()" class="btn btn-primary btn-flex">
+          Simpan Data
+        </button>
+        <button onclick="UserApp.closeModal()" class="btn btn-secondary btn-flex">
+          Batal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Notification Modal -->
+  <div id="notificationOverlay" class="notification-overlay">
+    <div class="notification-box" onclick="event.stopPropagation()">
+      <div class="notification-header">
+        <div class="notification-icon" id="notificationIcon">
+          <!-- Icon will be injected dynamically -->
+        </div>
+        <h3 class="notification-title" id="notificationTitle">Konfirmasi</h3>
+      </div>
+      <div class="notification-body" id="notificationBody">
+        <!-- Content will be injected dynamically -->
+      </div>
+      <div class="notification-footer" id="notificationFooter">
+        <!-- Buttons will be injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    /**
+     * NotificationManager Module
+     * Scalable notification system with toast and confirmation dialogs
+     */
+    const NotificationManager = (function () {
+      // ============================================================================
+      // 1. CONFIGURATION
+      // ============================================================================
+      const ICONS = {
+        warning: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>`,
+        error: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>`,
+        success: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>`,
+        info: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>`
+      };
+
+      // ============================================================================
+      // 2. CONFIRMATION DIALOG
+      // ============================================================================
+      function showConfirm(options) {
+        const {
+          type = 'warning',
+          title = 'Konfirmasi',
+          message,
+          confirmText = 'OK',
+          cancelText = 'Batal',
+          confirmClass = 'primary',
+          onConfirm,
+          onCancel
+        } = options;
+
+        const overlay = document.getElementById('notificationOverlay');
+        const iconEl = document.getElementById('notificationIcon');
+        const titleEl = document.getElementById('notificationTitle');
+        const bodyEl = document.getElementById('notificationBody');
+        const footerEl = document.getElementById('notificationFooter');
+
+        // Set icon
+        iconEl.className = `notification-icon ${type}`;
+        iconEl.innerHTML = ICONS[type];
+
+        // Set title and message
+        titleEl.textContent = title;
+        bodyEl.innerHTML = message;
+
+        // Create buttons
+        footerEl.innerHTML = `
+            <button class="notification-btn secondary" id="notificationCancel">${cancelText}</button>
+            <button class="notification-btn ${confirmClass}" id="notificationConfirm">${confirmText}</button>
+          `;
+
+        // Show overlay
+        overlay.classList.add('active');
+
+        // Event listeners
+        document.getElementById('notificationCancel').addEventListener('click', () => {
+          hideConfirm();
+          if (onCancel) onCancel();
+        });
+
+        document.getElementById('notificationConfirm').addEventListener('click', () => {
+          hideConfirm();
+          if (onConfirm) onConfirm();
+        });
+
+        // Close on overlay click
+        overlay.onclick = function (e) {
+          if (e.target === overlay) {
+            hideConfirm();
+            if (onCancel) onCancel();
+          }
+        };
+
+        // Keyboard support
+        const handleKeydown = function (e) {
+          if (e.key === 'Escape') {
+            hideConfirm();
+            if (onCancel) onCancel();
+            document.removeEventListener('keydown', handleKeydown);
+          } else if (e.key === 'Enter') {
+            hideConfirm();
+            if (onConfirm) onConfirm();
+            document.removeEventListener('keydown', handleKeydown);
+          }
+        };
+        document.addEventListener('keydown', handleKeydown);
+      }
+
+      function hideConfirm() {
+        const overlay = document.getElementById('notificationOverlay');
+        const box = overlay.querySelector('.notification-box');
+
+        box.style.animation = 'fadeOut 0.2s ease-out';
+
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          box.style.animation = '';
+        }, 200);
+      }
+
+      // ============================================================================
+      // 3. TOAST NOTIFICATIONS
+      // ============================================================================
+      function showToast(options) {
+        const {
+          type = 'info',
+          message,
+          duration = 3000
+        } = options;
+
+        const container = document.getElementById('toastContainer');
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+            <div class="toast-icon">
+              ${ICONS[type]}
+            </div>
+            <div class="toast-content">
+              <div class="toast-message">${message}</div>
+            </div>
+            <button class="toast-close">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          `;
+
+        container.appendChild(toast);
+
+        // Close button
+        toast.querySelector('.toast-close').addEventListener('click', () => {
+          removeToast(toast);
+        });
+
+        // Auto remove after duration
+        if (duration > 0) {
+          setTimeout(() => {
+            removeToast(toast);
+          }, duration);
+        }
+      }
+
+      function removeToast(toast) {
+        toast.style.animation = 'toastSlideOut 0.3s ease-out';
+        setTimeout(() => {
+          if (toast.parentNode) {
+            toast.parentNode.removeChild(toast);
+          }
+        }, 300);
+      }
+
+      // ============================================================================
+      // PUBLIC API
+      // ============================================================================
+      return {
+        showConfirm,
+        hideConfirm,
+        showToast,
+        success: (msg) => showToast({ type: 'success', message: msg }),
+        error: (msg) => showToast({ type: 'error', message: msg }),
+        warning: (msg) => showToast({ type: 'warning', message: msg }),
+        info: (msg) => showToast({ type: 'info', message: msg })
+      };
+    })();
+
+    /**
+     * User Management Module
+     * Handles CRUD operations for user data via API
+     */
+    const UserApp = (function () {
+      // ============================================================================
+      // 1. CONFIGURATION & STATE
+      // ============================================================================
+      const API_URL = 'api/users.php';
+      const ADMIN_TOKEN = generateAdminToken();
+
+      const state = {
+        users: [],
+        currentPage: 1,
+        limit: 20,
+        totalUsers: 0,
+        totalPages: 0,
+        searchQuery: '',
+        filterDept: '',
+        filterStatus: '',
+        editMode: false,
+        editUserId: null
+      };
+
+      // ============================================================================
+      // 2. AUTHENTICATION
+      // ============================================================================
+      function generateAdminToken() {
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        if (!user || user.departemen !== 'Admin') {
+          NotificationManager.error('Akses ditolak. Hanya admin yang dapat mengakses halaman ini.');
+          setTimeout(() => {
+            window.location.href = 'index.html';
+          }, 1500);
+          return '';
+        }
+
+        return btoa(JSON.stringify(user));
+      }
+
+      // ============================================================================
+      // 3. API COMMUNICATION
+      // ============================================================================
+      async function apiRequest(method, params = {}, body = null) {
+        try {
+          const urlParams = new URLSearchParams(params);
+          const url = `${API_URL}${urlParams ? '?' + urlParams.toString() : ''}`;
+
+          const headers = {
+            'Content-Type': 'application/json',
+            'X-Auth-User': ADMIN_TOKEN
+          };
+
+          const options = {
+            method,
+            headers
+          };
+
+          if (body && (method === 'POST' || method === 'PUT')) {
+            options.body = JSON.stringify(body);
+          }
+
+          const response = await fetch(url, options);
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.message || 'Terjadi kesalahan');
+          }
+
+          return data;
+        } catch (error) {
+          console.error('API Error:', error);
+          NotificationManager.error(error.message);
+          throw error;
+        }
+      }
+
+      // ============================================================================
+      // 4. DATA LOADING
+      // ============================================================================
+      async function loadData() {
+        try {
+          const params = {
+            page: state.currentPage,
+            limit: state.limit,
+            sort: 'nama_karyawan',
+            order: 'ASC'
+          };
+
+          if (state.searchQuery) params.search = state.searchQuery;
+          if (state.filterDept) params.departemen = state.filterDept;
+          if (state.filterStatus !== '') params.status_aktif = state.filterStatus;
+
+          const response = await apiRequest('GET', params);
+
+          if (response.status === 'success') {
+            state.users = response.data.users;
+            state.totalUsers = response.data.pagination.total;
+            state.totalPages = response.data.pagination.total_pages;
+
+            renderTable();
+            renderPagination();
+          }
+        } catch (error) {
+          showError('Gagal memuat data user');
+        }
+      }
+
+      // ============================================================================
+      // 5. RENDER FUNCTIONS
+      // ============================================================================
+      function renderTable() {
+        const tbody = document.getElementById('tabelUsers');
+
+        if (state.users.length === 0) {
+          tbody.innerHTML = `
+              <tr>
+                <td colspan="5" class="empty-state">
+                  <div>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
+                    </svg>
+                    <p>Tidak ada data user</p>
+                  </div>
+                </td>
+              </tr>
+            `;
+          return;
+        }
+
+        tbody.innerHTML = state.users.map((user) => {
+          const statusClass = user.status_aktif === 1 ? 'status-aktif' : 'status-nonaktif';
+          const statusText = user.status_aktif === 1 ? 'Aktif' : 'Nonaktif';
+
+          return `
+              <tr>
+                <td><strong>${escapeHtml(user.id_karyawan)}</strong></td>
+                <td>${escapeHtml(user.nama_karyawan)}</td>
+                <td>${escapeHtml(user.departemen)}</td>
+                <td>
+                  <span class="status-badge ${statusClass}">
+                    ${statusText}
+                  </span>
+                </td>
+                <td>
+                  <div class="user-actions">
+                    <button class="btn-sm btn-edit" onclick="UserApp.openEditModal('${escapeHtml(user.id_karyawan)}')">
+                      ✏️ Edit
+                    </button>
+                    <button class="btn-sm btn-delete" onclick="UserApp.deleteUser('${escapeHtml(user.id_karyawan)}')">
+                      🗑️ Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+        }).join('');
+      }
+
+      function renderPagination() {
+        const paginationEl = document.getElementById('pagination');
+
+        if (state.totalPages <= 1) {
+          paginationEl.innerHTML = `<span>Menampilkan ${state.users.length} dari ${state.totalUsers} user</span>`;
+          return;
+        }
+
+        paginationEl.innerHTML = `
+            <button onclick="UserApp.goToPage(${state.currentPage - 1})" ${state.currentPage === 1 ? 'disabled' : ''}>
+              ← Sebelumnya
+            </button>
+            <span>Halaman ${state.currentPage} dari ${state.totalPages}</span>
+            <button onclick="UserApp.goToPage(${state.currentPage + 1})" ${state.currentPage === state.totalPages ? 'disabled' : ''}>
+              Selanjutnya →
+            </button>
+          `;
+      }
+
+      // ============================================================================
+      // 6. MODAL FUNCTIONS
+      // ============================================================================
+      function openAddModal() {
+        state.editMode = false;
+        state.editUserId = null;
+
+        document.getElementById('modalTitle').textContent = 'Tambah User Baru';
+        document.getElementById('userId').value = '';
+        document.getElementById('userId').disabled = false;
+        document.getElementById('userName').value = '';
+        document.getElementById('userPassword').value = '';
+        document.getElementById('userDept').value = '';
+        document.getElementById('userStatus').value = '1';
+        document.getElementById('userPassword').parentElement.style.display = 'block';
+        document.getElementById('statusGroup').style.display = 'block';
+
+        document.getElementById('modalUser').style.display = 'flex';
+      }
+
+      async function openEditModal(userId) {
+        try {
+          state.editMode = true;
+          state.editUserId = userId;
+
+          const response = await apiRequest('GET', { id: userId });
+          const user = response.data;
+
+          document.getElementById('modalTitle').textContent = 'Edit User';
+          document.getElementById('userId').value = user.id_karyawan;
+          document.getElementById('userId').disabled = true;
+          document.getElementById('userName').value = user.nama_karyawan;
+          document.getElementById('userPassword').value = '';
+          document.getElementById('userDept').value = user.departemen;
+          document.getElementById('userStatus').value = user.status_aktif.toString();
+
+          document.getElementById('userPassword').placeholder = 'Kosongkan jika tidak ingin mengubah password';
+          document.getElementById('statusGroup').style.display = 'block';
+
+          document.getElementById('modalUser').style.display = 'flex';
+        } catch (error) {
+          showError('Gagal memuat data user');
+        }
+      }
+
+      function closeModal() {
+        document.getElementById('modalUser').style.display = 'none';
+        state.editMode = false;
+        state.editUserId = null;
+      }
+
+      // ============================================================================
+      // 7. CRUD OPERATIONS
+      // ============================================================================
+      async function saveUser() {
+        const id = document.getElementById('userId').value.trim();
+        const name = document.getElementById('userName').value.trim();
+        const password = document.getElementById('userPassword').value;
+        const dept = document.getElementById('userDept').value;
+        const status = document.getElementById('userStatus').value;
+
+        // Validation
+        if (!id) {
+          NotificationManager.warning('ID Karyawan wajib diisi');
+          return;
+        }
+
+        if (!name) {
+          NotificationManager.warning('Nama lengkap wajib diisi');
+          return;
+        }
+
+        if (!state.editMode && !password) {
+          NotificationManager.warning('Password wajib diisi untuk user baru');
+          return;
+        }
+
+        if (!dept) {
+          NotificationManager.warning('Departemen wajib dipilih');
+          return;
+        }
+
+        try {
+          const body = {
+            id_karyawan: id,
+            nama_karyawan: name,
+            departemen: dept,
+            status_aktif: parseInt(status)
+          };
+
+          if (password) {
+            body.password = password;
+          }
+
+          if (state.editMode) {
+            await apiRequest('PUT', {}, body);
+            NotificationManager.success('User berhasil diupdate');
+          } else {
+            await apiRequest('POST', {}, body);
+            NotificationManager.success('User berhasil ditambahkan');
+          }
+
+          closeModal();
+          loadData();
+        } catch (error) {
+          // Error already handled in apiRequest
+        }
+      }
+
+      async function deleteUser(userId) {
+        NotificationManager.showConfirm({
+          type: 'warning',
+          title: 'Hapus User',
+          message: `Apakah Anda yakin ingin menghapus user <strong>"${escapeHtml(userId)}"</strong>?<br><br>Tindakan ini tidak dapat dibatalkan.`,
+          confirmText: 'Hapus',
+          cancelText: 'Batal',
+          confirmClass: 'danger',
+          onConfirm: async () => {
+            try {
+              await apiRequest('DELETE', { id: userId });
+              NotificationManager.success('User berhasil dihapus');
+              loadData();
+            } catch (error) {
+              // Error already handled in apiRequest
+            }
+          }
+        });
+      }
+
+      // ============================================================================
+      // 8. EVENT HANDLERS
+      // ============================================================================
+      function handleSearch() {
+        state.searchQuery = document.getElementById('searchInput').value.trim();
+        state.filterDept = document.getElementById('filterDept').value;
+        state.filterStatus = document.getElementById('filterStatus').value;
+        state.currentPage = 1;
+
+        loadData();
+      }
+
+      function goToPage(page) {
+        if (page < 1 || page > state.totalPages) return;
+        state.currentPage = page;
+        loadData();
+      }
+
+      function backToAdmin() {
+        window.location.href = 'admin.html';
+      }
+
+      // ============================================================================
+      // 9. UTILITY FUNCTIONS
+      // ============================================================================
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function showError(message) {
+        NotificationManager.error(message);
+      }
+
+      // ============================================================================
+      // 10. INITIALIZATION
+      // ============================================================================
+      function init() {
+        loadData();
+
+        // Close modal when clicking overlay
+        document.getElementById('modalUser').addEventListener('click', function (e) {
+          if (e.target === this) {
+            closeModal();
+          }
+        });
+      }
+
+      // Run initialization
+      init();
+
+      // ============================================================================
+      // PUBLIC API
+      // ============================================================================
+      return {
+        loadData,
+        openAddModal,
+        openEditModal,
+        closeModal,
+        saveUser,
+        deleteUser,
+        handleSearch,
+        goToPage,
+        backToAdmin
+      };
+    })();
+  </script>
+</body>
+
+</html>
